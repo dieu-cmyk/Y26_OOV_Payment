@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AP Dashboard · OOV Finance</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy-900: #0B1E3A;
+    --navy-800: #102347;
+    --navy-700: #153060;
+    --navy-600: #1A3D7A;
+    --navy-500: #1E4A94;
+    --teal-600: #0D7F7F;
+    --teal-500: #0EA8A8;
+    --teal-400: #1FC3C3;
+    --teal-300: #4DD9D9;
+    --teal-100: #E0F7F7;
+    --red-600: #C0392B;
+    --red-500: #E74C3C;
+    --red-100: #FDECEA;
+    --orange-500: #E67E22;
+    --orange-100: #FEF3E2;
+    --green-500: #27AE60;
+    --green-100: #E8F8EE;
+    --gray-50:  #F7F9FC;
+    --gray-100: #EEF1F6;
+    --gray-200: #DDE2EC;
+    --gray-400: #8E96AA;
+    --gray-600: #4A5168;
+    --gray-800: #1E2338;
+    --white: #FFFFFF;
+    --sidebar-w: 220px;
+    --header-h: 60px;
+    --radius: 10px;
+    --shadow: 0 2px 12px rgba(11,30,58,.10);
+    --shadow-lg: 0 8px 32px rgba(11,30,58,.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-800);
+    display: flex;
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--navy-900);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    border-right: 1px solid var(--navy-700);
+  }
+
+  .sidebar-logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--navy-700);
+  }
+  .sidebar-logo .brand {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--teal-400);
+    letter-spacing: -.3px;
+  }
+  .sidebar-logo .sub {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--gray-400);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  .nav { padding: 12px 0; flex: 1; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    color: #8899BB;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all .15s;
+    border-left: 3px solid transparent;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--navy-800); color: var(--white); }
+  .nav-item.active {
+    background: rgba(30,195,195,.10);
+    color: var(--teal-400);
+    border-left-color: var(--teal-400);
+  }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--navy-700);
+    font-size: 11px;
+    color: var(--gray-400);
+  }
+  .last-updated { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--teal-400); margin-top: 4px; }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .topbar {
+    height: var(--header-h);
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-200);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .topbar-title { font-size: 16px; font-weight: 600; color: var(--navy-900); }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all .15s;
+  }
+  .btn-primary {
+    background: var(--teal-500);
+    color: var(--white);
+  }
+  .btn-primary:hover { background: var(--teal-600); }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+  .btn-outline {
+    background: transparent;
+    color: var(--navy-600);
+    border: 1px solid var(--gray-200);
+  }
+  .btn-outline:hover { background: var(--gray-100); }
+
+  .content { padding: 24px 28px; flex: 1; }
+
+  /* ── PAGES ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── FILTERS BAR ── */
+  .filters {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .filters label { font-size: 12px; font-weight: 500; color: var(--gray-600); }
+  .filters select, .filters input {
+    padding: 7px 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    font-size: 13px;
+    background: var(--white);
+    color: var(--gray-800);
+    outline: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .filters select:focus, .filters input:focus { border-color: var(--teal-500); }
+
+  /* ── KPI GRID ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    border-top: 3px solid transparent;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::after {
+    content: attr(data-icon);
+    position: absolute;
+    right: 14px;
+    top: 12px;
+    font-size: 28px;
+    opacity: .15;
+  }
+  .kpi-card.total  { border-top-color: var(--teal-500); }
+  .kpi-card.urgent { border-top-color: var(--red-500); }
+  .kpi-card.planned { border-top-color: var(--orange-500); }
+  .kpi-card.consider { border-top-color: var(--green-500); }
+
+  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--gray-400); }
+  .kpi-value { font-size: 26px; font-weight: 700; margin: 6px 0 4px; color: var(--navy-900); letter-spacing: -.5px; }
+  .kpi-sub { font-size: 12px; color: var(--gray-400); }
+  .kpi-pct {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 700;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 20px;
+  }
+  .urgent .kpi-pct { background: var(--red-100); color: var(--red-600); }
+  .planned .kpi-pct { background: var(--orange-100); color: var(--orange-500); }
+  .consider .kpi-pct { background: var(--green-100); color: var(--green-500); }
+  .total .kpi-pct { background: var(--teal-100); color: var(--teal-600); }
+
+  /* ── CHARTS ROW ── */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .chart-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .chart-title { font-size: 13px; font-weight: 600; color: var(--navy-900); margin-bottom: 14px; }
+  .chart-wrap { position: relative; }
+
+  /* ── BANNER ── */
+  .overdue-banner {
+    background: linear-gradient(135deg, #C0392B 0%, #E74C3C 100%);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 16px rgba(192,57,43,.25);
+  }
+  .overdue-banner.hidden { display: none; }
+  .banner-icon { font-size: 28px; }
+  .banner-text .line1 { font-weight: 700; font-size: 15px; }
+  .banner-text .line2 { font-size: 12px; opacity: .85; margin-top: 2px; }
+  .banner-pills { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .banner-pill {
+    background: rgba(255,255,255,.20);
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  /* ── TABLE ── */
+  .table-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .table-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .table-header h3 { font-size: 13px; font-weight: 600; color: var(--navy-900); }
+  .table-header .count {
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--gray-100);
+    color: var(--gray-600);
+    border-radius: 20px;
+    padding: 2px 10px;
+    margin-left: 8px;
+  }
+
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--gray-50); }
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .7px;
+    color: var(--gray-400);
+    border-bottom: 1px solid var(--gray-200);
+    white-space: nowrap;
+  }
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--gray-100);
+    font-size: 13px;
+    color: var(--gray-600);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--gray-50); }
+  .td-money { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; color: var(--navy-900); }
+  .td-pending { color: var(--red-600); font-weight: 600; }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-urgent  { background: var(--red-100); color: var(--red-600); }
+  .badge-planned { background: var(--orange-100); color: var(--orange-500); }
+  .badge-consider { background: var(--green-100); color: var(--green-500); }
+  .badge-paid   { background: #E8F5E9; color: #2E7D32; }
+  .badge-overdue { background: var(--red-100); color: var(--red-600); }
+  .badge-blocked { background: #F3F3F3; color: #555; }
+  .badge-duesoon { background: var(--orange-100); color: var(--orange-500); }
+  .badge-pending { background: #E8EAF6; color: #3949AB; }
+  .badge-partial { background: #FFF8E1; color: #F57F17; }
+
+  /* ── AGING ── */
+  .aging-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .aging-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .aging-card .bracket { font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: .7px; margin-bottom: 6px; }
+  .aging-card .amt { font-size: 22px; font-weight: 700; letter-spacing: -.5px; }
+  .aging-card .cnt { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+  .aging-c0 .amt { color: var(--teal-600); }
+  .aging-c1 .amt { color: var(--orange-500); }
+  .aging-c2 .amt { color: var(--red-500); }
+  .aging-c3 .amt { color: var(--red-600); }
+
+  /* ── SUPPLIER TABLE ── */
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    padding: 40px;
+    text-align: center;
+    color: var(--gray-400);
+    font-size: 13px;
+  }
+
+  /* ── LOADING ── */
+  .loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(11,30,58,.5);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .loading-overlay.show { display: flex; }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid rgba(255,255,255,.2);
+    border-top-color: var(--teal-400);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: var(--white); font-size: 13px; font-weight: 500; }
+
+  /* ── MONTHLY SUMMARY STRIP ── */
+  .month-summary {
+    background: var(--navy-900);
+    border-radius: var(--radius);
+    padding: 16px 24px;
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    margin-bottom: 20px;
+  }
+  .ms-item .ms-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: #8899BB; }
+  .ms-item .ms-val { font-size: 20px; font-weight: 700; margin-top: 3px; font-family: 'JetBrains Mono', monospace; }
+  .ms-divider { width: 1px; height: 36px; background: var(--navy-700); }
+
+  /* ── TOOLTIP ── */
+  .tooltip-hint { font-size: 10px; color: var(--gray-400); margin-top: 2px; }
+
+  /* ── SECTION HEADING ── */
+  .section-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-400); margin-bottom: 12px; margin-top: 24px; }
+  .section-h:first-child { margin-top: 0; }
+
+  /* ── AGING CHARTS ROW ── */
+  .aging-charts {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  /* ── HORIZONTAL BAR CHART ── */
+  .hbar-list { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+  .hbar-item {}
+  .hbar-meta { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px; }
+  .hbar-name { color: var(--gray-600); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+  .hbar-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--navy-900); font-weight: 600; }
+  .hbar-track { height: 8px; background: var(--gray-100); border-radius: 4px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 4px; background: var(--teal-500); transition: width .4s; }
+  .hbar-fill.urgent { background: var(--red-500); }
+  .hbar-fill.planned { background: var(--orange-500); }
+  .hbar-fill.consider { background: var(--green-500); }
+
+  /* ── SUPPLIER CARD ── */
+  .supplier-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 14px;
+  }
+  .supplier-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--teal-500);
+  }
+  .sc-name { font-size: 14px; font-weight: 700; color: var(--navy-900); margin-bottom: 10px; }
+  .sc-row { display: flex; gap: 6px; margin-bottom: 5px; align-items: flex-start; }
+  .sc-key { font-size: 11px; font-weight: 600; color: var(--gray-400); width: 80px; flex-shrink: 0; padding-top: 1px; }
+  .sc-val { font-size: 12px; color: var(--gray-600); word-break: break-all; }
+  .sc-swift { font-family: 'JetBrains Mono', monospace; font-weight: 500; color: var(--teal-600); }
+  .sc-total { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--gray-100); display: flex; justify-content: space-between; align-items: center; }
+  .sc-total-label { font-size: 11px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; }
+  .sc-total-val { font-size: 15px; font-weight: 700; color: var(--navy-900); font-family: 'JetBrains Mono', monospace; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 3px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+    .aging-grid { grid-template-columns: repeat(2, 1fr); }
+    .aging-charts { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Fetching data from Google Sheets…</div>
+</div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">OOV Finance</div>
+    <div class="sub">AP Dashboard</div>
+  </div>
+  <div class="nav">
+    <div class="nav-item active" data-page="overview">
+      <span class="icon">📊</span> Overview
+    </div>
+    <div class="nav-item" data-page="monthly">
+      <span class="icon">📅</span> Monthly Payables
+    </div>
+    <div class="nav-item" data-page="supplier">
+      <span class="icon">🏦</span> Supplier Info
+    </div>
+    <div class="nav-item" data-page="aging">
+      <span class="icon">⏱</span> Aging
+    </div>
+    <div class="nav-item" data-page="invoices">
+      <span class="icon">🧾</span> Invoice Detail
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div>Data · OOV_PO_detail</div>
+    <div class="last-updated" id="sidebarUpdate">–</div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="pageTitle">Overview</div>
+    <div class="topbar-right">
+      <span style="font-size:12px;color:var(--gray-400)">As of <span id="topDate">–</span></span>
+      <button class="btn btn-primary" id="refreshBtn" onclick="loadData()">
+        <span>↻</span> Refresh Data
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══ OVERVIEW ══ -->
+    <div class="page active" id="page-overview">
+      <div class="filters">
+        <label>Status</label>
+        <select id="ov-status" onchange="renderOverview()">
+          <option value="">All Status</option>
+          <option value="Paid">Paid</option>
+          <option value="Pending">Pending</option>
+          <option value="Overdue">Overdue</option>
+          <option value="Partial Paid">Partial Paid</option>
+          <option value="Due soon">Due Soon</option>
+        </select>
+        <label>CF Month</label>
+        <select id="ov-month" onchange="renderOverview()">
+          <option value="">All Months</option>
+        </select>
+      </div>
+
+      <!-- KPI -->
+      <div class="kpi-grid" id="ov-kpis"></div>
+
+      <!-- Overdue banner -->
+      <div class="overdue-banner" id="ov-banner">
+        <div class="banner-icon">🚨</div>
+        <div class="banner-text">
+          <div class="line1" id="banner-title"></div>
+          <div class="line2" id="banner-sub"></div>
+        </div>
+        <div class="banner-pills" id="banner-pills"></div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Payable Distribution</div>
+          <div class="chart-wrap" style="height:220px">
+            <canvas id="donutChart"></canvas>
+          </div>
+          <div id="donut-legend" style="margin-top:12px;display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Monthly AP Trend (Pending vs Paid)</div>
+          <div class="chart-wrap" style="height:220px">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action table -->
+      <div class="table-card">
+        <div class="table-header">
+          <div style="display:flex;align-items:center">
+            <h3>Action Items</h3>
+            <span class="count" id="ov-count">0</span>
+          </div>
+          <span style="font-size:11px;color:var(--gray-400)">Sorted by Priority → Due Date</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Supplier</th>
+                <th>Invoice</th>
+                <th>CF Month</th>
+                <th>Due Date</th>
+                <th>Overdue (days)</th>
+                <th>Pending (USD)</th>
+                <th>Priority</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="ov-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /overview -->
+
+    <!-- ══ MONTHLY ══ -->
+    <div class="page" id="page-monthly">
+      <div class="filters">
+        <label>CF Month</label>
+        <select id="mo-month" onchange="renderMonthly()">
+          <option value="">All Months</option>
+        </select>
+      </div>
+      <div class="month-summary" id="mo-summary"></div>
+      <div class="kpi-grid" id="mo-kpis"></div>
+      <div class="table-card">
+        <div class="table-header">
+          <div style="display:flex;align-items:center">
+            <h3>Invoices</h3>
+            <span class="count" id="mo-count">0</span>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ref</th>
+                <th>Supplier</th>
+                <th>Invoice</th>
+                <th>Inv. Date</th>
+                <th>Due Date</th>
+                <th>Amount</th>
+                <th>Paid</th>
+                <th>Pending</th>
+                <th>Status</th>
+                <th>PMT Date</th>
+                <th>Priority</th>
+              </tr>
+            </thead>
+            <tbody id="mo-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /monthly -->
+
+    <!-- ══ SUPPLIER ══ -->
+    <div class="page" id="page-supplier">
+      <div class="filters">
+        <label>Search</label>
+        <input type="text" id="sup-search" placeholder="Supplier name…" oninput="renderSupplier()">
+      </div>
+      <div class="supplier-grid" id="sup-grid"></div>
+    </div>
+
+    <!-- ══ AGING ══ -->
+    <div class="page" id="page-aging">
+      <div class="aging-grid" id="ag-cards"></div>
+      <div class="aging-charts">
+        <div class="chart-card">
+          <div class="chart-title">By Bracket</div>
+          <div class="chart-wrap" style="height:200px">
+            <canvas id="agingDonut"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Pending by Supplier</div>
+          <div class="hbar-list" id="ag-hbar"></div>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-header"><h3>Aging Detail</h3></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ref</th><th>Supplier</th><th>Invoice</th><th>Due Date</th>
+                <th>Overdue (days)</th><th>Pending (USD)</th><th>Bracket</th><th>Priority</th>
+              </tr>
+            </thead>
+            <tbody id="ag-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /aging -->
+
+    <!-- ══ INVOICES ══ -->
+    <div class="page" id="page-invoices">
+      <div class="filters">
+        <label>Search</label>
+        <input type="text" id="inv-search" placeholder="Supplier, invoice, description…" oninput="renderInvoices()">
+        <label>Status</label>
+        <select id="inv-status" onchange="renderInvoices()">
+          <option value="">All Status</option>
+          <option value="Paid">Paid</option>
+          <option value="Pending">Pending</option>
+          <option value="Overdue">Overdue</option>
+          <option value="Partial Paid">Partial Paid</option>
+          <option value="Due soon">Due Soon</option>
+        </select>
+        <label>Priority</label>
+        <select id="inv-priority" onchange="renderInvoices()">
+          <option value="">All Priorities</option>
+          <option value="Urgent">🔴 Urgent</option>
+          <option value="Planned">🟠 Planned</option>
+          <option value="Consider">🟢 Consider</option>
+          <option value="Done">✅ Done</option>
+        </select>
+      </div>
+      <div class="table-card">
+        <div class="table-header">
+          <div style="display:flex;align-items:center">
+            <h3>All Invoices</h3>
+            <span class="count" id="inv-count">0</span>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ref</th><th>Supplier</th><th>Description</th>
+                <th>Invoice</th><th>Inv. Date</th><th>Due Date</th>
+                <th>CF Month</th><th>Amount</th><th>Paid</th><th>Pending</th>
+                <th>Status</th><th>PMT Date</th><th>Priority</th><th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="inv-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /invoices -->
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+const SHEET_ID  = '1NbDXgHLrKJwgfQ97tUOHkCgwzteapSVZHU3UttEes8E';
+const SHEET_TAB = 'OOV_PO_detail';
+const CSV_URL   = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_TAB)}`;
+
+let allRows = [];
+let donutChart, trendChart, agingDonut;
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+const titles = { overview:'Overview', monthly:'Monthly Payables', supplier:'Supplier Info', aging:'Aging', invoices:'Invoice Detail' };
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    const p = el.dataset.page;
+    document.getElementById('page-'+p).classList.add('active');
+    document.getElementById('pageTitle').textContent = titles[p];
+    renderPage(p);
+  });
+});
+
+function renderPage(p) {
+  if (p === 'overview') renderOverview();
+  else if (p === 'monthly') renderMonthly();
+  else if (p === 'supplier') renderSupplier();
+  else if (p === 'aging') renderAging();
+  else if (p === 'invoices') renderInvoices();
+}
+
+// ─── LOAD DATA ────────────────────────────────────────────────────────────────
+async function loadData() {
+  document.getElementById('loadingOverlay').classList.add('show');
+  document.getElementById('refreshBtn').disabled = true;
+  try {
+    const r = await fetch(CSV_URL + '&t=' + Date.now());
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const text = await r.text();
+    allRows = parseCSV(text);
+    populateFilters();
+    renderPage(getActivePage());
+    const now = new Date().toLocaleString('en-GB', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('sidebarUpdate').textContent = now;
+    document.getElementById('topDate').textContent = now;
+  } catch(e) {
+    alert('Could not fetch data. Make sure the sheet is publicly shared (Anyone with the link → Viewer).\n\n' + e.message);
+  } finally {
+    document.getElementById('loadingOverlay').classList.remove('show');
+    document.getElementById('refreshBtn').disabled = false;
+  }
+}
+
+function getActivePage() {
+  const el = document.querySelector('.nav-item.active');
+  return el ? el.dataset.page : 'overview';
+}
+
+// ─── CSV PARSER ───────────────────────────────────────────────────────────────
+function parseCSV(text) {
+  // Strip BOM
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const lines = text.split(/\r?\n/);
+  // Header row is row index 3 (0-based: line 3 = "No Ref,N0,Supplier,…")
+  // Find it by looking for "No Ref"
+  let headerIdx = -1;
+  for (let i = 0; i < Math.min(10, lines.length); i++) {
+    if (lines[i].includes('No Ref') || lines[i].toLowerCase().includes('supplier')) {
+      headerIdx = i; break;
+    }
+  }
+  if (headerIdx < 0) headerIdx = 3;
+  const headers = splitCSVLine(lines[headerIdx]);
+  const rows = [];
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    const vals = splitCSVLine(lines[i]);
+    if (!vals.length || vals.every(v => !v.trim())) continue;
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h.trim()] = (vals[idx] || '').trim(); });
+    // Skip if no supplier
+    if (!obj['Supplier'] && !obj['N0']) continue;
+    rows.push(obj);
+  }
+  return rows;
+}
+
+function splitCSVLine(line) {
+  const result = [];
+  let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQ && line[i+1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if (c === ',' && !inQ) { result.push(cur); cur = ''; }
+    else cur += c;
+  }
+  result.push(cur);
+  return result;
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function parseMoney(s) {
+  if (!s) return 0;
+  return parseFloat(s.replace(/[^0-9.\-]/g, '')) || 0;
+}
+function fmtUSD(n) {
+  if (!n && n !== 0) return '–';
+  return '$' + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function fmtDate(s) {
+  if (!s) return '–';
+  // Try to parse: "5-Mar-26" / "31-Jan-2026" / "2026-04-30"
+  const d = new Date(s);
+  if (!isNaN(d)) return d.toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'2-digit'});
+  return s;
+}
+function overdueDays(dueDateStr) {
+  if (!dueDateStr) return null;
+  const d = new Date(dueDateStr);
+  if (isNaN(d)) return null;
+  const diff = Math.floor((TODAY - d) / 86400000);
+  return diff; // positive = overdue
+}
+
+function getPriority(row) {
+  const w = (row['W'] || row['Priority'] || '').toString();
+  if (w.includes('Urgent') || w.includes('🔴')) return 'Urgent';
+  if (w.includes('Planned') || w.includes('🟠')) return 'Planned';
+  if (w.includes('Consider') || w.includes('🟢')) return 'Consider';
+  if (w.includes('Done') || w.includes('✅')) return 'Done';
+  if (w.includes('Blocked') || w.includes('⚫')) return 'Blocked';
+  return 'Other';
+}
+
+function getStatus(row) {
+  // Try column U (index-based) or "Status" key
+  const keys = Object.keys(row);
+  // Column U is around index 20 in the raw CSV
+  const uVal = row['U'] || row['Status'] || '';
+  return uVal;
+}
+
+function getCFMonth(row) {
+  return row['S'] || row['CF month'] || row['CF Month'] || '';
+}
+
+function getPending(row) {
+  return parseMoney(row['P'] || row['Pending'] || '0');
+}
+
+function getAmount(row) {
+  return parseMoney(row['N'] || row['Amount by\nUSD'] || '0');
+}
+
+function getPaid(row) {
+  return parseMoney(row['O'] || row['Paid'] || '0');
+}
+
+// Normalize column access – CSV header names can vary
+// We'll use positional mapping after parsing the actual header
+let COL = {};
+
+function buildColMap() {
+  if (!allRows.length) return;
+  const keys = Object.keys(allRows[0]);
+  // keys[0]=col A(blank or row#), keys[1]=No Ref, keys[2]=N0, keys[3]=Supplier, ...
+  const map = {
+    ref: keys[1] || 'No Ref',
+    n0:  keys[2] || 'N0',
+    supplier: keys[3] || 'Supplier',
+    bank_acct: keys[4] || 'Bank a/c',
+    bank: keys[5] || 'Bank',
+    swift: keys[6] || 'Swift Code',
+    desc: keys[7] || 'Descriptions',
+    invoice: keys[8] || 'Invoice',
+    inv_date: keys[9] || 'Date Invoice',
+    due_date: keys[10] || 'Due date',
+    pay_sgd: keys[11] || 'Pay by\nSGD',
+    exr: keys[12] || 'ExR',
+    amount: keys[13] || 'Amount by\nUSD',
+    paid: keys[14] || 'Paid',
+    pending: keys[15] || 'Pending',
+    status_pmt: keys[16] || 'Status PMT',
+    blank: keys[17] || '',
+    cf_month: keys[18] || 'CF month',
+    pmt_date: keys[19] || 'PMT date',
+    status: keys[20] || 'Status',
+    overdue: keys[21] || 'Over duedate',
+    priority: keys[22] || 'Priority',
+    notes: keys[23] || 'Note',
+  };
+  COL = map;
+}
+
+function getR(row, field) {
+  return (row[COL[field]] || '').toString().trim();
+}
+
+// ─── POPULATE FILTERS ────────────────────────────────────────────────────────
+function populateFilters() {
+  buildColMap();
+  const months = [...new Set(allRows.map(r => getR(r, 'cf_month')).filter(Boolean))];
+  months.sort((a,b) => {
+    const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const [ma,ya] = a.split('-'); const [mb,yb] = b.split('-');
+    if (ya !== yb) return (ya||'') > (yb||'') ? 1 : -1;
+    return mo.indexOf(ma) - mo.indexOf(mb);
+  });
+  ['ov-month', 'mo-month'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '<option value="">All Months</option>';
+    months.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m; sel.appendChild(o); });
+  });
+}
+
+// ─── BADGE HELPERS ───────────────────────────────────────────────────────────
+function priorityBadge(p) {
+  const map = { Urgent:'badge-urgent', Planned:'badge-planned', Consider:'badge-consider', Done:'badge-paid', Blocked:'badge-blocked', Other:'badge-blocked' };
+  const icons = { Urgent:'🔴', Planned:'🟠', Consider:'🟢', Done:'✅', Blocked:'⚫', Other:'–' };
+  return `<span class="badge ${map[p]||''}">${icons[p]||''} ${p}</span>`;
+}
+function statusBadge(s) {
+  const sl = (s||'').toLowerCase();
+  if (sl==='paid') return `<span class="badge badge-paid">✅ Paid</span>`;
+  if (sl.includes('partial')) return `<span class="badge badge-partial">⚡ Partial</span>`;
+  if (sl==='overdue') return `<span class="badge badge-overdue">⚠ Overdue</span>`;
+  if (sl.includes('due soon') || sl.includes('duesoon')) return `<span class="badge badge-duesoon">⏰ Due Soon</span>`;
+  if (sl==='pending') return `<span class="badge badge-pending">🔵 Pending</span>`;
+  if (sl==='blocked') return `<span class="badge badge-blocked">⚫ Blocked</span>`;
+  return `<span class="badge badge-blocked">${s||'–'}</span>`;
+}
+
+function agingBracket(days) {
+  if (days === null) return 'Current';
+  if (days <= 0) return 'Current';
+  if (days <= 30) return '1–30 days';
+  if (days <= 60) return '31–60 days';
+  return '60+ days';
+}
+
+// ─── OVERVIEW ────────────────────────────────────────────────────────────────
+function renderOverview() {
+  if (!allRows.length) return;
+  const statusF = document.getElementById('ov-status').value.toLowerCase();
+  const monthF  = document.getElementById('ov-month').value;
+
+  let rows = allRows.filter(r => getR(r,'supplier'));
+  if (statusF) rows = rows.filter(r => getR(r,'status').toLowerCase().includes(statusF));
+  if (monthF)  rows = rows.filter(r => getR(r,'cf_month') === monthF);
+
+  // KPIs
+  const total   = rows.reduce((s,r) => s + Math.abs(parseMoney(getR(r,'amount'))), 0);
+  const pending = rows.reduce((s,r) => s + Math.abs(parseMoney(getR(r,'pending'))), 0);
+  const urgRows = rows.filter(r => getR(r,'priority').includes('Urgent'));
+  const planRows = rows.filter(r => getR(r,'priority').includes('Planned'));
+  const consRows = rows.filter(r => getR(r,'priority').includes('Consider'));
+  const urgAmt  = urgRows.reduce((s,r) => s + Math.abs(parseMoney(getR(r,'pending'))), 0);
+  const planAmt = planRows.reduce((s,r) => s + Math.abs(parseMoney(getR(r,'pending'))), 0);
+  const consAmt = consRows.reduce((s,r) => s + Math.abs(parseMoney(getR(r,'pending'))), 0);
+
+  const pct = (n,d) => d ? Math.round(n/d*100) + '%' : '0%';
+
+  document.getElementById('ov-kpis').innerHTML = `
+    <div class="kpi-card total" data-icon="💰">
+      <div class="kpi-label">Total AP</div>
+      <div class="kpi-value">${fmtUSD(total)}</div>
+      <div class="kpi-sub">${rows.length} invoices &nbsp;<span class="kpi-pct">${fmtUSD(pending)} pending</span></div>
+    </div>
+    <div class="kpi-card urgent" data-icon="🔴">
+      <div class="kpi-label">Urgent (Overdue)</div>
+      <div class="kpi-value">${fmtUSD(urgAmt)}</div>
+      <div class="kpi-sub">${urgRows.length} invoices &nbsp;<span class="kpi-pct">${pct(urgAmt,pending)}</span></div>
+    </div>
+    <div class="kpi-card planned" data-icon="🟠">
+      <div class="kpi-label">Planned (Due Soon)</div>
+      <div class="kpi-value">${fmtUSD(planAmt)}</div>
+      <div class="kpi-sub">${planRows.length} invoices &nbsp;<span class="kpi-pct">${pct(planAmt,pending)}</span></div>
+    </div>
+    <div class="kpi-card consider" data-icon="🟢">
+      <div class="kpi-label">Consider (Pending)</div>
+      <div class="kpi-value">${fmtUSD(consAmt)}</div>
+      <div class="kpi-sub">${consRows.length} invoices &nbsp;<span class="kpi-pct">${pct(consAmt,pending)}</span></div>
+    </div>
+  `;
+
+  // Banner
+  const banner = document.getElementById('ov-banner');
+  const overdueRows = rows.filter(r => getR(r,'status').toLowerCase()==='overdue');
+  const overdueAmt = overdueRows.reduce((s,r) => s + Math.abs(parseMoney(getR(r,'pending'))), 0);
+  if (overdueRows.length > 0) {
+    banner.classList.remove('hidden');
+    document.getElementById('banner-title').textContent = `${overdueRows.length} invoice${overdueRows.length>1?'s':''} overdue · ${fmtUSD(overdueAmt)} at risk`;
+    document.getElementById('banner-sub').textContent = 'Immediate action required — late fees or supplier relationship damage possible.';
+    document.getElementById('banner-pills').innerHTML = overdueRows.slice(0,4).map(r =>
+      `<span class="banner-pill">${getR(r,'supplier').split(' ')[0]} · ${fmtUSD(Math.abs(parseMoney(getR(r,'pending'))))}</span>`
+    ).join('');
+  } else {
+    banner.classList.add('hidden');
+  }
+
+  // Donut chart
+  const donutData = [
+    {label:'Urgent',   val:urgAmt,  color:'#E74C3C'},
+    {label:'Planned',  val:planAmt, color:'#E67E22'},
+    {label:'Consider', val:consAmt, color:'#27AE60'},
+    {label:'Paid',     val:rows.filter(r=>getR(r,'status').toLowerCase()==='paid').reduce((s,r)=>s+Math.abs(parseMoney(getR(r,'amount'))),0), color:'#0EA8A8'},
+  ].filter(d=>d.val>0);
+
+  if (donutChart) donutChart.destroy();
+  donutChart = new Chart(document.getElementById('donutChart'), {
+    type: 'doughnut',
+    data: { labels: donutData.map(d=>d.label), datasets:[{ data: donutData.map(d=>d.val), backgroundColor: donutData.map(d=>d.color), borderWidth:2, borderColor:'#fff', hoverOffset:4 }] },
+    options: {
+      responsive:true, maintainAspectRatio:false, cutout:'68%',
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ` ${fmtUSD(ctx.raw)}` } } }
+    }
+  });
+  document.getElementById('donut-legend').innerHTML = donutData.map(d =>
+    `<div style="display:flex;align-items:center;gap:8px;font-size:12px">
+      <span style="width:10px;height:10px;border-radius:50%;background:${d.color};flex-shrink:0"></span>
+      <span style="color:var(--gray-600);flex:1">${d.label}</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--navy-900)">${fmtUSD(d.val)}</span>
+    </div>`
+  ).join('');
+
+  // Trend chart — group by CF month
+  const monthOrder = ['Jan-2026','Feb-2026','Mar-2026','Apr-2026','May-2026','Jun-2026','Jul-2026'];
+  const byMonth = {};
+  allRows.filter(r=>getR(r,'supplier')).forEach(r => {
+    const m = getR(r,'cf_month');
+    if (!m) return;
+    if (!byMonth[m]) byMonth[m] = { paid:0, pending:0 };
+    const p = Math.abs(parseMoney(getR(r,'paid')));
+    const pend = Math.abs(parseMoney(getR(r,'pending')));
+    if (p) byMonth[m].paid += p;
+    if (pend) byMonth[m].pending += pend;
+  });
+  const mLabels = Object.keys(byMonth).sort((a,b) => {
+    const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const [ma,ya] = a.split('-'); const [mb,yb] = b.split('-');
+    if (ya !== yb) return ya > yb ? 1 : -1;
+    return mo.indexOf(ma) - mo.indexOf(mb);
+  });
+  const paidVals = mLabels.map(m => byMonth[m].paid);
+  const pendVals = mLabels.map(m => byMonth[m].pending);
+
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(document.getElementById('trendChart'), {
+    type:'bar',
+    data:{
+      labels: mLabels,
+      datasets:[
+        { label:'Paid', data:paidVals, backgroundColor:'rgba(14,168,168,.75)', borderRadius:4, order:2 },
+        { label:'Pending', data:pendVals, backgroundColor:'rgba(231,76,60,.75)', borderRadius:4, order:2 },
+        { label:'Total', data:mLabels.map(m=>byMonth[m].paid+byMonth[m].pending), type:'line', borderColor:'#1E4A94', backgroundColor:'transparent', borderWidth:2, pointRadius:4, pointBackgroundColor:'#1E4A94', order:1 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'bottom', labels:{ font:{size:11}, boxWidth:12 } }, tooltip:{ callbacks:{ label: ctx => ` ${ctx.dataset.label}: ${fmtUSD(ctx.raw)}` } } },
+      scales:{ y:{ ticks:{ callback: v => '$'+Math.round(v/1000)+'k', font:{size:11} }, grid:{color:'rgba(0,0,0,.05)' } }, x:{ grid:{display:false}, ticks:{font:{size:11}} } }
+    }
+  });
+
+  // Action table — pending > 0, sort by priority then due date
+  const priorityOrder = { Urgent:0, Planned:1, Consider:2, Other:3, Done:4, Blocked:5 };
+  const actionRows = rows.filter(r => Math.abs(parseMoney(getR(r,'pending'))) > 0)
+    .sort((a,b) => {
+      const pa = priorityOrder[a._priority || getPriorityKey(getR(a,'priority'))] ?? 9;
+      const pb = priorityOrder[b._priority || getPriorityKey(getR(b,'priority'))] ?? 9;
+      if (pa !== pb) return pa - pb;
+      return new Date(getR(a,'due_date')) - new Date(getR(b,'due_date'));
+    });
+
+  document.getElementById('ov-count').textContent = actionRows.length;
+  document.getElementById('ov-tbody').innerHTML = actionRows.length ? actionRows.map((r,i) => {
+    const pend = Math.abs(parseMoney(getR(r,'pending')));
+    const pri = getPriorityKey(getR(r,'priority'));
+    const od = overdueDays(getR(r,'due_date'));
+    return `<tr>
+      <td style="color:var(--gray-400);font-weight:500">${i+1}</td>
+      <td style="font-weight:500;color:var(--navy-900);max-width:180px">${getR(r,'supplier')}</td>
+      <td><span class="mono">${getR(r,'invoice')}</span></td>
+      <td>${getR(r,'cf_month')||'–'}</td>
+      <td>${fmtDate(getR(r,'due_date'))}</td>
+      <td style="${od>0?'color:var(--red-600);font-weight:600':'color:var(--gray-400)'}">
+        ${od > 0 ? '-'+od+' days' : (od === 0 ? 'Today' : (od !== null ? '+'+Math.abs(od)+' days' : '–'))}
+      </td>
+      <td class="td-money td-pending">${fmtUSD(pend)}</td>
+      <td>${priorityBadge(pri)}</td>
+      <td style="max-width:200px;font-size:11px;color:var(--gray-400)">${getR(r,'notes')}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="9" class="empty">No action items for the current filter.</td></tr>';
+}
+
+function getPriorityKey(s) {
+  if (!s) return 'Other';
+  if (s.includes('Urgent') || s.includes('🔴')) return 'Urgent';
+  if (s.includes('Planned') || s.includes('🟠')) return 'Planned';
+  if (s.includes('Consider') || s.includes('🟢')) return 'Consider';
+  if (s.includes('Done') || s.includes('✅')) return 'Done';
+  if (s.includes('Blocked') || s.includes('⚫')) return 'Blocked';
+  return 'Other';
+}
+
+// ─── MONTHLY ─────────────────────────────────────────────────────────────────
+function renderMonthly() {
+  if (!allRows.length) return;
+  const mf = document.getElementById('mo-month').value;
+  let rows = allRows.filter(r => getR(r,'supplier'));
+  if (mf) rows = rows.filter(r => getR(r,'cf_month') === mf);
+
+  const total   = rows.reduce((s,r) => s + Math.abs(parseMoney(getR(r,'amount'))), 0);
+  const paid    = rows.reduce((s,r) => s + Math.abs(parseMoney(getR(r,'paid'))), 0);
+  const pending = rows.reduce((s,r) => s + Math.abs(parseMoney(getR(r,'pending'))), 0);
+  const cnt     = rows.length;
+
+  document.getElementById('mo-summary').innerHTML = `
+    <div class="ms-item"><div class="ms-label">Month</div><div class="ms-val" style="color:var(--teal-400)">${mf||'All Months'}</div></div>
+    <div class="ms-divider"></div>
+    <div class="ms-item"><div class="ms-label">Total Invoiced</div><div class="ms-val">${fmtUSD(total)}</div></div>
+    <div class="ms-divider"></div>
+    <div class="ms-item"><div class="ms-label">Total Paid</div><div class="ms-val" style="color:var(--teal-400)">${fmtUSD(paid)}</div></div>
+    <div class="ms-divider"></div>
+    <div class="ms-item"><div class="ms-label">Outstanding</div><div class="ms-val" style="color:var(--red-500)">${fmtUSD(pending)}</div></div>
+    <div class="ms-divider"></div>
+    <div class="ms-item"><div class="ms-label">Invoices</div><div class="ms-val">${cnt}</div></div>
+  `;
+
+  const urgAmt  = rows.filter(r=>getR(r,'priority').includes('Urgent')).reduce((s,r)=>s+Math.abs(parseMoney(getR(r,'pending'))),0);
+  const planAmt = rows.filter(r=>getR(r,'priority').includes('Planned')).reduce((s,r)=>s+Math.abs(parseMoney(getR(r,'pending'))),0);
+  const consAmt = rows.filter(r=>getR(r,'priority').includes('Consider')).reduce((s,r)=>s+Math.abs(parseMoney(getR(r,'pending'))),0);
+  const paidAmt = rows.filter(r=>getR(r,'status').toLowerCase()==='paid').reduce((s,r)=>s+Math.abs(parseMoney(getR(r,'amount'))),0);
+
+  document.getElementById('mo-kpis').innerHTML = `
+    <div class="kpi-card total" data-icon="💰">
+      <div class="kpi-label">Total</div>
+      <div class="kpi-value">${fmtUSD(total)}</div>
+      <div class="kpi-sub">${cnt} invoices</div>
+    </div>
+    <div class="kpi-card urgent" data-icon="🔴">
+      <div class="kpi-label">Urgent</div>
+      <div class="kpi-value">${fmtUSD(urgAmt)}</div>
+      <div class="kpi-sub"><span class="kpi-pct">${pending?Math.round(urgAmt/pending*100)+'%':'0%'}</span> of pending</div>
+    </div>
+    <div class="kpi-card planned" data-icon="🟠">
+      <div class="kpi-label">Planned</div>
+      <div class="kpi-value">${fmtUSD(planAmt)}</div>
+      <div class="kpi-sub"><span class="kpi-pct">${pending?Math.round(planAmt/pending*100)+'%':'0%'}</span> of pending</div>
+    </div>
+    <div class="kpi-card consider" data-icon="🟢">
+      <div class="kpi-label">Paid (this filter)</div>
+      <div class="kpi-value">${fmtUSD(paidAmt)}</div>
+      <div class="kpi-sub"><span class="kpi-pct">${total?Math.round(paidAmt/total*100)+'%':'0%'}</span> of total</div>
+    </div>
+  `;
+
+  document.getElementById('mo-count').textContent = rows.length;
+  document.getElementById('mo-tbody').innerHTML = rows.length ? rows.map(r => {
+    const amt  = Math.abs(parseMoney(getR(r,'amount')));
+    const pd   = Math.abs(parseMoney(getR(r,'paid')));
+    const pend = Math.abs(parseMoney(getR(r,'pending')));
+    return `<tr>
+      <td><span class="mono" style="color:var(--gray-400)">${getR(r,'ref')}</span></td>
+      <td style="font-weight:500;color:var(--navy-900)">${getR(r,'supplier')}</td>
+      <td><span class="mono">${getR(r,'invoice')}</span></td>
+      <td>${fmtDate(getR(r,'inv_date'))}</td>
+      <td>${fmtDate(getR(r,'due_date'))}</td>
+      <td class="td-money">${fmtUSD(amt)}</td>
+      <td class="td-money" style="color:var(--green-500)">${pd?fmtUSD(pd):'–'}</td>
+      <td class="td-money ${pend?'td-pending':''}">${pend?fmtUSD(pend):'–'}</td>
+      <td>${statusBadge(getR(r,'status'))}</td>
+      <td>${fmtDate(getR(r,'pmt_date'))}</td>
+      <td>${priorityBadge(getPriorityKey(getR(r,'priority')))}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="11" class="empty">No invoices for this filter.</td></tr>';
+}
+
+// ─── SUPPLIER INFO ────────────────────────────────────────────────────────────
+function renderSupplier() {
+  if (!allRows.length) return;
+  const search = (document.getElementById('sup-search').value || '').toLowerCase();
+
+  // Deduplicate by supplier name
+  const map = {};
+  allRows.filter(r=>getR(r,'supplier')).forEach(r => {
+    const name = getR(r,'supplier');
+    if (!map[name]) map[name] = { name, bank_acct:getR(r,'bank_acct'), bank:getR(r,'bank'), swift:getR(r,'swift'), invoices:[], total:0, pending:0 };
+    map[name].invoices.push(r);
+    map[name].total += Math.abs(parseMoney(getR(r,'amount')));
+    map[name].pending += Math.abs(parseMoney(getR(r,'pending')));
+  });
+
+  let suppliers = Object.values(map).filter(s => !search || s.name.toLowerCase().includes(search));
+  suppliers.sort((a,b) => b.total - a.total);
+
+  // Alternate border colors
+  const colors = ['var(--teal-500)','var(--navy-500)','var(--orange-500)','var(--green-500)'];
+  document.getElementById('sup-grid').innerHTML = suppliers.length ? suppliers.map((s,i) => `
+    <div class="supplier-card" style="border-left-color:${colors[i%colors.length]}">
+      <div class="sc-name">${s.name}</div>
+      <div class="sc-row"><span class="sc-key">Bank A/C</span><span class="sc-val mono">${s.bank_acct||'–'}</span></div>
+      <div class="sc-row"><span class="sc-key">Bank</span><span class="sc-val">${s.bank||'–'}</span></div>
+      <div class="sc-row"><span class="sc-key">SWIFT</span><span class="sc-val sc-swift">${s.swift||'–'}</span></div>
+      <div class="sc-row"><span class="sc-key">Invoices</span><span class="sc-val">${s.invoices.length} invoice${s.invoices.length>1?'s':''}</span></div>
+      <div class="sc-total">
+        <span class="sc-total-label">Total AP</span>
+        <span class="sc-total-val">${fmtUSD(s.total)}</span>
+      </div>
+      ${s.pending > 0 ? `<div style="text-align:right;margin-top:4px"><span class="badge badge-overdue">${fmtUSD(s.pending)} pending</span></div>` : ''}
+    </div>
+  `).join('') : '<div class="empty">No suppliers found.</div>';
+}
+
+// ─── AGING ───────────────────────────────────────────────────────────────────
+function renderAging() {
+  if (!allRows.length) return;
+  const pendingRows = allRows.filter(r => getR(r,'supplier') && Math.abs(parseMoney(getR(r,'pending'))) > 0);
+
+  const brackets = { 'Current':[], '1–30 days':[], '31–60 days':[], '60+ days':[] };
+  pendingRows.forEach(r => {
+    const d = overdueDays(getR(r,'due_date'));
+    const b = agingBracket(d);
+    brackets[b].push(r);
+  });
+
+  const bAmt = k => brackets[k].reduce((s,r)=>s+Math.abs(parseMoney(getR(r,'pending'))),0);
+  const bColors = { 'Current':['var(--teal-600)','aging-c0'], '1–30 days':['var(--orange-500)','aging-c1'], '31–60 days':['var(--red-500)','aging-c2'], '60+ days':['var(--red-600)','aging-c3'] };
+
+  document.getElementById('ag-cards').innerHTML = Object.keys(brackets).map(k => `
+    <div class="aging-card ${bColors[k][1]}">
+      <div class="bracket">${k}</div>
+      <div class="amt">${fmtUSD(bAmt(k))}</div>
+      <div class="cnt">${brackets[k].length} invoice${brackets[k].length!==1?'s':''}</div>
+    </div>
+  `).join('');
+
+  // Aging donut
+  const adData = Object.keys(brackets).map(k => ({ label:k, val:bAmt(k), color:bColors[k][0].replace('var(','').replace(')','') }));
+  const adColors = ['#0D7F7F','#E67E22','#E74C3C','#C0392B'];
+  if (agingDonut) agingDonut.destroy();
+  agingDonut = new Chart(document.getElementById('agingDonut'), {
+    type:'doughnut',
+    data:{ labels:Object.keys(brackets), datasets:[{ data:Object.keys(brackets).map(k=>bAmt(k)), backgroundColor:adColors, borderWidth:2, borderColor:'#fff', hoverOffset:4 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'65%',
+      plugins:{ legend:{position:'bottom', labels:{font:{size:11},boxWidth:12}}, tooltip:{ callbacks:{ label: ctx => ` ${fmtUSD(ctx.raw)}` } } }
+    }
+  });
+
+  // Horizontal bar by supplier
+  const bySupplier = {};
+  pendingRows.forEach(r => {
+    const s = getR(r,'supplier');
+    if (!bySupplier[s]) bySupplier[s] = { total:0, priority: getPriorityKey(getR(r,'priority')) };
+    bySupplier[s].total += Math.abs(parseMoney(getR(r,'pending')));
+  });
+  const supList = Object.entries(bySupplier).sort((a,b)=>b[1].total-a[1].total);
+  const maxAmt = supList.length ? supList[0][1].total : 1;
+  const priClass = { Urgent:'urgent', Planned:'planned', Consider:'consider', Done:'', Blocked:'' };
+  document.getElementById('ag-hbar').innerHTML = supList.map(([name, info]) => `
+    <div class="hbar-item">
+      <div class="hbar-meta">
+        <span class="hbar-name" title="${name}">${name}</span>
+        <span class="hbar-val">${fmtUSD(info.total)}</span>
+      </div>
+      <div class="hbar-track"><div class="hbar-fill ${priClass[info.priority]||''}" style="width:${Math.round(info.total/maxAmt*100)}%"></div></div>
+    </div>
+  `).join('');
+
+  // Aging detail table
+  const sorted = [...pendingRows].sort((a,b) => {
+    const da = overdueDays(getR(a,'due_date')) || 0;
+    const db = overdueDays(getR(b,'due_date')) || 0;
+    return db - da;
+  });
+  document.getElementById('ag-tbody').innerHTML = sorted.map(r => {
+    const pend = Math.abs(parseMoney(getR(r,'pending')));
+    const od = overdueDays(getR(r,'due_date'));
+    const b = agingBracket(od);
+    const bStyle = b==='Current'?'color:var(--teal-600)':b==='1–30 days'?'color:var(--orange-500)':b==='31–60 days'?'color:var(--red-500)':'color:var(--red-600);font-weight:700';
+    return `<tr>
+      <td class="mono" style="color:var(--gray-400)">${getR(r,'ref')}</td>
+      <td style="font-weight:500;color:var(--navy-900)">${getR(r,'supplier')}</td>
+      <td class="mono">${getR(r,'invoice')}</td>
+      <td>${fmtDate(getR(r,'due_date'))}</td>
+      <td style="${od>0?'color:var(--red-600);font-weight:600':'color:var(--gray-400)'}">
+        ${od > 0 ? '-'+od+' days' : (od !== null ? '+'+Math.abs(od)+' days' : '–')}
+      </td>
+      <td class="td-money td-pending">${fmtUSD(pend)}</td>
+      <td style="${bStyle}">${b}</td>
+      <td>${priorityBadge(getPriorityKey(getR(r,'priority')))}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── INVOICES ────────────────────────────────────────────────────────────────
+function renderInvoices() {
+  if (!allRows.length) return;
+  const search = (document.getElementById('inv-search').value || '').toLowerCase();
+  const statF  = document.getElementById('inv-status').value.toLowerCase();
+  const priF   = document.getElementById('inv-priority').value.toLowerCase();
+
+  let rows = allRows.filter(r => getR(r,'supplier'));
+  if (search) rows = rows.filter(r =>
+    getR(r,'supplier').toLowerCase().includes(search) ||
+    getR(r,'invoice').toLowerCase().includes(search) ||
+    getR(r,'desc').toLowerCase().includes(search)
+  );
+  if (statF) rows = rows.filter(r => getR(r,'status').toLowerCase().includes(statF));
+  if (priF)  rows = rows.filter(r => getPriorityKey(getR(r,'priority')).toLowerCase().includes(priF));
+
+  document.getElementById('inv-count').textContent = rows.length;
+  document.getElementById('inv-tbody').innerHTML = rows.length ? rows.map(r => {
+    const amt  = Math.abs(parseMoney(getR(r,'amount')));
+    const pd   = Math.abs(parseMoney(getR(r,'paid')));
+    const pend = Math.abs(parseMoney(getR(r,'pending')));
+    return `<tr>
+      <td class="mono" style="color:var(--gray-400)">${getR(r,'ref')}</td>
+      <td style="font-weight:500;color:var(--navy-900);max-width:150px">${getR(r,'supplier')}</td>
+      <td style="font-size:11px;color:var(--gray-400);max-width:200px">${getR(r,'desc')}</td>
+      <td class="mono">${getR(r,'invoice')}</td>
+      <td>${fmtDate(getR(r,'inv_date'))}</td>
+      <td>${fmtDate(getR(r,'due_date'))}</td>
+      <td style="color:var(--teal-600);font-weight:500">${getR(r,'cf_month')||'–'}</td>
+      <td class="td-money">${fmtUSD(amt)}</td>
+      <td class="td-money" style="color:var(--green-500)">${pd?fmtUSD(pd):'–'}</td>
+      <td class="td-money ${pend?'td-pending':''}">${pend?fmtUSD(pend):'–'}</td>
+      <td>${statusBadge(getR(r,'status'))}</td>
+      <td>${fmtDate(getR(r,'pmt_date'))}</td>
+      <td>${priorityBadge(getPriorityKey(getR(r,'priority')))}</td>
+      <td style="font-size:11px;color:var(--gray-400);max-width:160px">${getR(r,'notes')}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="14" class="empty">No invoices match the current filters.</td></tr>';
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+loadData();
+</script>
+</body>
+</html>
